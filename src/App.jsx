@@ -215,17 +215,24 @@ export default function VinylApp() {
     setAuthError('');
     if (!email.trim() || !password) { setAuthError('E-mail et mot de passe requis.'); return; }
     setAuthLoading(true);
-    const call = authMode === 'login' ? supabase.auth.signInWithPassword : supabase.auth.signUp;
-    const { data, error } = await call({ email: email.trim(), password });
-    setAuthLoading(false);
-    if (error) { setAuthError(error.message); return; }
-    if (authMode === 'signup' && !data.session) {
-      setAuthError('Compte créé. Vérifie ta boîte mail pour confirmer (ou désactive la confirmation e-mail dans Supabase pour ce prototype).');
-      return;
+    try {
+      const { data, error } = authMode === 'login'
+        ? await supabase.auth.signInWithPassword({ email: email.trim(), password })
+        : await supabase.auth.signUp({ email: email.trim(), password });
+      if (error) { setAuthError(error.message); setAuthLoading(false); return; }
+      if (authMode === 'signup' && !data.session) {
+        setAuthError('Compte créé. Vérifie ta boîte mail pour confirmer (ou désactive la confirmation e-mail dans Supabase pour ce prototype).');
+        setAuthLoading(false);
+        return;
+      }
+      setSession(data.session);
+      setAuthLoading(false);
+      setView('collection');
+      loadRecords();
+    } catch (e) {
+      setAuthError('Erreur de connexion : ' + (e && e.message ? e.message : String(e)));
+      setAuthLoading(false);
     }
-    setSession(data.session);
-    setView('collection');
-    loadRecords();
   }
 
   async function handleLogout() {
