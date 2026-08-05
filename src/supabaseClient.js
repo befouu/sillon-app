@@ -1,10 +1,26 @@
 import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
-
-if (!supabaseUrl || !supabaseAnonKey) {
-  console.warn('VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY manquantes. Vérifie ton fichier .env (local) ou les variables d\u2019environnement du déploiement.');
+function clean(value) {
+  if (!value) return value;
+  return value.trim().replace(/^['"]|['"]$/g, '');
 }
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+const supabaseUrl = clean(import.meta.env.VITE_SUPABASE_URL);
+const supabaseAnonKey = clean(import.meta.env.VITE_SUPABASE_ANON_KEY);
+
+export let configError = null;
+
+if (!supabaseUrl || !supabaseAnonKey) {
+  configError = 'Configuration manquante : VITE_SUPABASE_URL et/ou VITE_SUPABASE_ANON_KEY ne sont pas définies.';
+} else if (!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(supabaseUrl)) {
+  configError = `VITE_SUPABASE_URL ne ressemble pas à une URL Supabase valide (reçu : "${supabaseUrl}"). Elle doit ressembler exactement à https://xxxxxxxx.supabase.co (Supabase > Settings > API > Project URL), sans guillemets, sans espace, sans rien après ".co".`;
+}
+
+if (configError) {
+  console.error('[Sillon]', configError);
+}
+
+// Les valeurs de secours évitent que createClient() ne plante immédiatement quand la
+// configuration est absente ; l'app affiche alors configError sur l'écran de connexion
+// au lieu d'un écran blanc.
+export const supabase = createClient(supabaseUrl || 'https://placeholder.supabase.co', supabaseAnonKey || 'placeholder-key');

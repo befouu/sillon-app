@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Search, Plus, Camera, X, Pencil, Trash2, MapPin, LogIn, ChevronLeft, ScanLine, Sparkles, Image as ImageIcon, LogOut } from 'lucide-react';
 import { BrowserMultiFormatReader } from '@zxing/browser';
-import { supabase } from './supabaseClient.js';
+import { supabase, configError } from './supabaseClient.js';
 
 const C = {
   ink: '#121212',
@@ -213,6 +213,7 @@ export default function VinylApp() {
 
   async function handleAuth() {
     setAuthError('');
+    if (configError) { setAuthError(configError); return; }
     if (!email.trim() || !password) { setAuthError('E-mail et mot de passe requis.'); return; }
     setAuthLoading(true);
     try {
@@ -428,6 +429,11 @@ export default function VinylApp() {
             <h1 className="text-4xl font-black tracking-tight" style={{ color: C.ink }}>SILLON</h1>
             <p className="text-sm mt-2" style={{ color: C.grey }}>Ta collection, disque après disque.</p>
           </div>
+          {configError && (
+            <div className="mb-6 px-3 py-3 text-xs leading-relaxed" style={{ backgroundColor: '#FBEAEA', color: C.red, border: `1px solid ${C.red}` }}>
+              {configError}
+            </div>
+          )}
           <div className="flex mb-6" style={{ borderBottom: `1px solid ${C.faint}` }}>
             <button onClick={() => { setAuthMode('login'); setAuthError(''); }} className="flex-1 py-2 text-xs uppercase tracking-wide font-semibold" style={{ color: authMode === 'login' ? C.ink : C.grey, borderBottom: authMode === 'login' ? `2px solid ${C.red}` : '2px solid transparent' }}>Se connecter</button>
             <button onClick={() => { setAuthMode('signup'); setAuthError(''); }} className="flex-1 py-2 text-xs uppercase tracking-wide font-semibold" style={{ color: authMode === 'signup' ? C.ink : C.grey, borderBottom: authMode === 'signup' ? `2px solid ${C.red}` : '2px solid transparent' }}>Créer un compte</button>
